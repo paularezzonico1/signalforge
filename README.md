@@ -26,6 +26,17 @@ Milestones 1 and 2 are complete and tested.
   of the query window. Uses a naive weekday calendar; real exchange holidays and
   corporate actions belong to normalization (not yet built). Synthetic results are
   always labeled synthetic and never mixed with real-vendor-data conclusions.
+- `signalforge.corruption`: seeded defect injectors returning `(corrupted, ground_truth)`
+  where ground truth marks exactly the defective bars (`StalePriceInjector`,
+  `MissedSplitInjector`), plus `score_detections` (precision/recall/F1/FPR against
+  that exact ground truth).
+- `signalforge.validation`: anomaly detectors that carry severity, machine-readable
+  evidence, and remediation. `StaleDetector` (deterministic) and
+  `RollingMadReturnDetector` (per-asset robust z-score, strictly causal, warm-up
+  gated). Every detector has a no-look-ahead prefix-invariance test.
+
+First end-to-end finding (synthetic): `reports/findings_missed_split.md`, reproduced
+by `python experiments/missed_split_sensitivity.py`.
 
 ## Setup
 
