@@ -42,6 +42,10 @@ Milestones 1 and 2 are complete and tested.
   coefficient (with t-stat and the daily IC series), long/short quantile-spread
   Sharpe, and a moving-block bootstrap CI that respects the serial dependence of the
   daily IC series.
+- `signalforge.ingestion` (adapters): `ProviderAdapter` interface with retry (only on
+  transient errors) and rate limiting, the `StooqAdapter` (payload-verified, not
+  status-verified), and `IncrementalIngestor`, which appends only bars newer than
+  what RAW already holds so ingestion never duplicates on-disk history.
 
 The synthetic generator can plant a known momentum signal (`momentum_phi`), so the
 clean information coefficient is real by construction and corruption experiments have
@@ -62,6 +66,16 @@ ruff check src tests && pytest -q
 ```
 
 Local-first: Python 3.11+, DuckDB + Parquet, CPU only. No cloud, no paid APIs.
+
+### A note on real data
+
+All measured results in this repo are **synthetic**, where ground truth is known
+exactly. The live Stooq adapter is built and tested offline, but Stooq currently sits
+behind a JavaScript proof-of-work anti-bot wall that returns an HTTP 200 wrapping a
+non-data HTML page, so a scripted client cannot fetch from it today. The adapter
+detects this and fails loudly rather than ingesting the challenge page as prices. See
+`reports/findings_real_data_access.md`: it is a live example of the project's own
+thesis (a success status code is not the same as valid data).
 
 ## Honesty caveats (read these)
 
