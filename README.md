@@ -14,11 +14,18 @@ known exactly, so detector precision and recall are measured, not asserted.
 
 ## Status
 
-Milestone 1 (storage layer) is complete and tested. Nothing downstream exists yet.
+Milestones 1 and 2 are complete and tested.
 
 - `signalforge.storage.ParquetStore`: versioned Parquet lake with three layers
   (RAW append-only, VALIDATED full-snapshot, CORRUPTED experiment outputs), a
   DuckDB provenance catalog, Polars lazy scans, and point-in-time (`as_of`) reads.
+- `signalforge.ingestion.SyntheticOHLCVGenerator`: the seeded, known-clean baseline
+  for corruption experiments. Each day's randomness is a pure function of
+  `(seed, ticker, calendar_day)` and the price path is anchored at a fixed date, so
+  an incremental pull provably equals the matching slice of a full pull regardless
+  of the query window. Uses a naive weekday calendar; real exchange holidays and
+  corporate actions belong to normalization (not yet built). Synthetic results are
+  always labeled synthetic and never mixed with real-vendor-data conclusions.
 
 ## Setup
 
