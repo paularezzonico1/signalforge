@@ -35,8 +35,23 @@ Milestones 1 and 2 are complete and tested.
   `RollingMadReturnDetector` (per-asset robust z-score, strictly causal, warm-up
   gated). Every detector has a no-look-ahead prefix-invariance test.
 
-First end-to-end finding (synthetic): `reports/findings_missed_split.md`, reproduced
-by `python experiments/missed_split_sensitivity.py`.
+- `signalforge.features`: causal feature library (momentum, reversal, realized
+  volatility, relative volume). Every feature is shifted to use only `[.., t-1]`, so
+  it never shares information with the contemporaneous return target it predicts.
+- `signalforge.research`: signal evaluation. Cross-sectional Spearman information
+  coefficient (with t-stat and the daily IC series), long/short quantile-spread
+  Sharpe, and a moving-block bootstrap CI that respects the serial dependence of the
+  daily IC series.
+
+The synthetic generator can plant a known momentum signal (`momentum_phi`), so the
+clean information coefficient is real by construction and corruption experiments have
+a true signal to degrade.
+
+Findings (all synthetic, reproducible from `experiments/`):
+- `reports/findings_missed_split.md` -- detector sensitivity vs defect magnitude.
+- `reports/findings_signal_degradation.md` -- how much of a true signal's IC survives
+  rising corruption (stale prints erode it; sparse missed splits barely dent a
+  rank-based IC).
 
 ## Setup
 

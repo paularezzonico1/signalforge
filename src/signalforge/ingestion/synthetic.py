@@ -67,6 +67,18 @@ class SyntheticConfig:
     # How strongly volume rises with the size of the day's move. Busy days trade
     # more; this keeps volume and returns mildly coupled, as in real data.
     volume_return_coupling: float = 3.0
+    # AR(1) coefficient on daily returns, the planted-alpha knob. 0.0 (default) is a
+    # pure random walk with zero predictability, which keeps the null generator and
+    # every Milestone 2 result byte-identical. A positive value plants momentum
+    # (trailing returns predict forward returns); a negative value plants reversal.
+    # The innovation variance is scaled by sqrt(1 - phi^2) so the marginal return
+    # volatility stays at the per-ticker sigma regardless of phi, which means phi
+    # changes predictability without changing how volatile the asset looks.
+    momentum_phi: float = 0.0
+
+    def __post_init__(self) -> None:
+        if not -0.99 <= self.momentum_phi <= 0.99:
+            raise ValueError(f"momentum_phi must be in [-0.99, 0.99], got {self.momentum_phi}")
 
 
 def _ticker_int(ticker: str) -> int:
@@ -148,7 +160,11 @@ class SyntheticOHLCVGenerator:
         sessions = _weekday_sessions(cfg.anchor_date, end)
         start_eff = max(start, cfg.anchor_date)
 
+        phi = cfg.momentum_phi
+        sigma_innov = sigma_d * math.sqrt(1.0 - phi * phi) if phi != 0.0 else sigma_d
+
         prev_close = s0
+        prev_r = mu_d  # neutral seed for the AR recursion (unused when phi == 0)
         out_date: list[date] = []
         out_open: list[float] = []
         out_high: list[float] = []
@@ -159,8 +175,17 @@ class SyntheticOHLCVGenerator:
         for i, day in enumerate(sessions):
             rng = self._day_rng(tint, day)
             # r_t is always the first draw of the day's stream, so a day's return
-            # is the same whether or not we go on to draw its intraday shape.
-            r = float(rng.normal(mu_d, sigma_d))
+            # is the same whether or not we go on to draw its intraday shape. The
+            # phi == 0 branch is left exactly as the null generator so its output is
+            # unchanged; the AR branch plants serial correlation from the anchor
+            # forward, which is still rebuilt from the anchor and so stays
+            # window-independent.
+            if phi == 0.0:
+                r = float(rng.normal(mu_d, sigma_d))
+            else:
+                z = float(rng.standard_normal())
+                r = mu_d + phi * (prev_r - mu_d) + sigma_innov * z
+                prev_r = r
             close = s0 if i == 0 else prev_close * math.exp(r)
 
             if day >= start_eff:

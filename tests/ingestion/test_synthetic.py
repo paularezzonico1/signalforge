@@ -12,6 +12,7 @@ from datetime import date
 
 import numpy as np
 import polars as pl
+import pytest
 
 from signalforge.ingestion import SyntheticConfig, SyntheticOHLCVGenerator
 from signalforge.storage import Layer, ParquetStore
@@ -87,6 +88,41 @@ def test_generate_many_sorted_and_complete():
     assert df["ticker"].unique().sort().to_list() == ["AAA", "BBB", "CCC"]
     # Sorted by (ticker, date).
     assert df.equals(df.sort(["ticker", "date"]))
+
+
+def test_momentum_plants_autocorrelation():
+    """phi > 0 induces positive lag-1 return autocorrelation; phi == 0 does not."""
+
+    def lag1_ac(phi: float) -> float:
+        g = SyntheticOHLCVGenerator(SyntheticConfig(seed=5, momentum_phi=phi))
+        df = g.generate("AAA", date(2015, 1, 2), date(2024, 12, 31))
+        r = np.diff(np.log(df["close"].to_numpy()))
+        return float(np.corrcoef(r[:-1], r[1:])[0, 1])
+
+    assert abs(lag1_ac(0.0)) < 0.05
+    assert lag1_ac(0.2) > 0.12  # planted momentum shows up as serial correlation
+
+
+def test_momentum_preserves_window_independence():
+    g = SyntheticOHLCVGenerator(SyntheticConfig(seed=9, momentum_phi=0.3))
+    full = g.generate("AAA", date(2020, 1, 1), date(2020, 12, 31))
+    incremental = g.generate("AAA", date(2020, 6, 1), date(2020, 12, 31))
+    sliced = full.filter(pl.col("date") >= date(2020, 6, 1))
+    assert incremental.equals(sliced)
+
+
+def test_momentum_determinism():
+    def gen(g):
+        return g.generate("MSFT", date(2019, 1, 1), date(2020, 1, 1))
+
+    a = SyntheticOHLCVGenerator(SyntheticConfig(seed=3, momentum_phi=0.25))
+    b = SyntheticOHLCVGenerator(SyntheticConfig(seed=3, momentum_phi=0.25))
+    assert gen(a).equals(gen(b))
+
+
+def test_invalid_momentum_phi_raises():
+    with pytest.raises(ValueError):
+        SyntheticConfig(seed=1, momentum_phi=1.5)
 
 
 def test_storage_roundtrip(tmp_path):
