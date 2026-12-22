@@ -1,0 +1,44 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "signalforge"
+version = "0.0.1"
+description = "Quantitative data integrity and signal reliability research platform"
+requires-python = ">=3.11"
+dependencies = [
+    "polars>=1.17",
+    "duckdb>=1.1",
+    "pyarrow>=18",
+    "numpy>=2",
+    "pandas>=2.2",
+    "scipy>=1.13",
+    "scikit-learn>=1.5",
+    "pydantic>=2.9",
+    "requests>=2.31",
+    "tenacity>=9",
+]
+
+[project.optional-dependencies]
+dev = ["ruff>=0.8", "pytest>=8", "pytest-cov>=5"]
+dashboard = ["streamlit>=1.40"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/signalforge"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+# E/F: pycodestyle + pyflakes correctness. I: import sorting. UP: pyupgrade keeps
+# us on modern syntax. B: bugbear catches the subtle logic traps (mutable
+# defaults, etc.) that matter more here than style, given the correctness thesis.
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+# We rely on the editable install for imports, so no sys.path hacks. testpaths
+# keeps collection fast and intentional.
+testpaths = ["tests"]
+addopts = "-q"

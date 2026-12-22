@@ -1,0 +1,20 @@
+# Environments
+.venv/
+__pycache__/
+*.pyc
+
+# Local data and experiment outputs. Never commit the lake: it is reproducible
+# from ingestion, and committing it would mix vendor data into source control.
+data/
+*.duckdb
+*.duckdb.wal
+*.parquet
+
+# Tooling
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Credentials, never committed (FRED_API_KEY, SEC_EDGAR_USER_AGENT come from env)
+.env
