@@ -6,6 +6,7 @@ from .pipeline import IncrementalIngestor
 from .providers import OHLCV_SCHEMA, ProviderAdapter, RateLimiter
 from .stooq import StooqAdapter, StooqError
 from .synthetic import SyntheticConfig, SyntheticOHLCVGenerator
+from .yahoo import YahooAdapter, YahooError
 
 __all__ = [
     "OHLCV_SCHEMA",
@@ -16,4 +17,6 @@ __all__ = [
     "StooqError",
     "SyntheticConfig",
     "SyntheticOHLCVGenerator",
+    "YahooAdapter",
+    "YahooError",
 ]

@@ -14,7 +14,7 @@ known exactly, so detector precision and recall are measured, not asserted.
 
 ## Status
 
-Milestones 1 and 2 are complete and tested.
+Milestones 1 through 8 are complete and tested.
 
 - `signalforge.storage.ParquetStore`: versioned Parquet lake with three layers
   (RAW append-only, VALIDATED full-snapshot, CORRUPTED experiment outputs), a
@@ -43,19 +43,26 @@ Milestones 1 and 2 are complete and tested.
   Sharpe, and a moving-block bootstrap CI that respects the serial dependence of the
   daily IC series.
 - `signalforge.ingestion` (adapters): `ProviderAdapter` interface with retry (only on
-  transient errors) and rate limiting, the `StooqAdapter` (payload-verified, not
-  status-verified), and `IncrementalIngestor`, which appends only bars newer than
-  what RAW already holds so ingestion never duplicates on-disk history.
+  transient errors) and rate limiting; the `StooqAdapter` and `YahooAdapter` (both
+  payload-verified, not status-verified — Yahoo is the working real source after
+  Stooq fell behind an anti-bot wall); and `IncrementalIngestor`, which appends only
+  bars newer than what RAW already holds so ingestion never duplicates on-disk history.
 
 The synthetic generator can plant a known momentum signal (`momentum_phi`), so the
 clean information coefficient is real by construction and corruption experiments have
 a true signal to degrade.
 
-Findings (all synthetic, reproducible from `experiments/`):
-- `reports/findings_missed_split.md` -- detector sensitivity vs defect magnitude.
-- `reports/findings_signal_degradation.md` -- how much of a true signal's IC survives
-  rising corruption (stale prints erode it; sparse missed splits barely dent a
+Findings (reproducible from `experiments/`):
+- `reports/findings_missed_split.md` (synthetic) -- detector sensitivity vs defect magnitude.
+- `reports/findings_signal_degradation.md` (synthetic) -- how much of a *planted* signal's
+  IC survives rising corruption (stale prints erode it; sparse missed splits barely dent a
   rank-based IC).
+- `reports/findings_real_signal_degradation.md` (**real Yahoo data**) -- the same
+  experiment on a 30-name large-cap panel. Clean daily reversal has no edge
+  distinguishable from zero; stale prints do not erode it but *manufacture* a large
+  spurious reversal IC (~7x clean at 40% stale). Corruption creating signal, not just
+  degrading it — the thesis in its sharpest form.
+- `reports/findings_real_data_access.md` (real-world) -- why Stooq is unusable today.
 
 ## Setup
 
@@ -69,13 +76,20 @@ Local-first: Python 3.11+, DuckDB + Parquet, CPU only. No cloud, no paid APIs.
 
 ### A note on real data
 
-All measured results in this repo are **synthetic**, where ground truth is known
-exactly. The live Stooq adapter is built and tested offline, but Stooq currently sits
-behind a JavaScript proof-of-work anti-bot wall that returns an HTTP 200 wrapping a
-non-data HTML page, so a scripted client cannot fetch from it today. The adapter
-detects this and fails loudly rather than ingesting the challenge page as prices. See
-`reports/findings_real_data_access.md`: it is a live example of the project's own
-thesis (a success status code is not the same as valid data).
+The corruption experiments are run two ways, always kept separate. The **synthetic**
+runs plant a known signal so ground truth is exact. The **real** run
+(`experiments/real_signal_degradation.py`) pulls a live large-cap panel from Yahoo
+through `YahooAdapter` and injects the same controlled, ground-truth-known defects on
+top of genuine market structure; detector precision/recall remains a synthetic-only
+claim, since real data has no defect ground truth.
+
+Yahoo is the working real source. Stooq, the original default, now sits behind a
+JavaScript proof-of-work anti-bot wall that returns an HTTP 200 wrapping a non-data
+HTML page; its adapter detects this and fails loudly rather than ingesting the
+challenge page as prices (`reports/findings_real_data_access.md` — a live example of
+the project's own thesis that a success status code is not valid data). The Yahoo
+endpoint is unofficial and can rate-limit or change shape, so every response is
+verified by payload (symbol match, OHLC arrays present) before a number is trusted.
 
 ## Honesty caveats (read these)
 
@@ -95,9 +109,12 @@ These are load-bearing for interpreting any result this project produces.
   backtest could have seen historically. We compute adjustments from an explicit
   timestamped actions table with an `as_of` cutoff. This is fully exercised on
   synthetic data, where we author the actions table as ground truth. On free real
-  data (Stooq) the vendor supplies an already-adjusted series without a clean
+  data (Stooq, Yahoo) the vendor supplies an already-adjusted series without a clean
   actions history, so the real-data reconstruction is necessarily incomplete. That
-  limitation is itself a finding about what data integrity can be verified.
+  limitation is itself a finding about what data integrity can be verified. The real
+  panel in `findings_real_signal_degradation.md` is 30 currently-listed large caps and
+  is therefore survivorship-biased by construction (see above); it demonstrates the
+  instrument, and is not a cross-sectional claim about all equities.
 
 ## Reproducibility
 
