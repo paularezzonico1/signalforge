@@ -21,11 +21,15 @@ Running the experiment on 10 years of real large-cap stock data (2016–2024):
   of prices stale, the signal's *measured* skill jumps to about **7× its clean value**
   and looks strongly profitable.
 
+![Reversal skill (rank IC) rising far above its clean, near-zero value as the share of stale prices increases](reports/assets/real_stale_degradation.svg)
+
 In other words: a researcher using a glitchy data feed would "discover" a winning
 strategy that is almost entirely a **data artifact**. (This reproduces a known
 result in finance — the Lo–MacKinlay non-synchronous-trading effect — from scratch.)
 
-See [`reports/`](reports/) for the full write-ups and numbers.
+The chart above is regenerated from the cached panel by
+`python experiments/plot_real_degradation.py`. See [`reports/`](reports/) for the
+full write-ups and numbers.
 
 ## How it works
 
